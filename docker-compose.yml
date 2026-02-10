@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # Telegram AI Bot
+  telegram-bot:
+    build: ./bots
+    container_name: money_machine_telegram_bot
+    restart: always
+    env_file:
+      - ./config/.env
+    volumes:
+      - ./data:/app/data
+    networks:
+      - money_machine_network
+
+  # TikTok AI Agent
+  tiktok-agent:
+    build: ./agents
+    container_name: money_machine_tiktok_agent
+    restart: always
+    env_file:
+      - ./config/.env
+    volumes:
+      - ./data:/app/data
+      - ./videos:/app/videos
+    networks:
+      - money_machine_network
+
+  # Dashboard
+  dashboard:
+    build: ./dashboard
+    container_name: money_machine_dashboard
+    restart: always
+    env_file:
+      - ./config/.env
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - money_machine_network
+    depends_on:
+      - telegram-bot
+      - tiktok-agent
+
+  # Nginx (reverse proxy)
+  nginx:
+    image: nginx:alpine
+    container_name: money_machine_nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    networks:
+      - money_machine_network
+    depends_on:
+      - dashboard
+
+networks:
+  money_machine_network:
+    driver: bridge
+
+volumes:
+  data:
+  videos:
